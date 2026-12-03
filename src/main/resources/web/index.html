@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUTOSPEC</title>
+<style>
+  :root { --bg:#050507; --card:#101018; --card2:#171724; --line:#252536; --pri:#1B00AB; --acc:#38B6FF; --mut:#9aa0b4; --ok:#2ee59d; --bad:#ff6b6b; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: #fff; font-family: Arial, sans-serif; }
+  .pagina { max-width: 960px; margin: 0 auto; padding: 24px 20px 60px; }
+
+  header { text-align: center; margin-bottom: 22px; }
+  .logo { font-size: 32px; font-weight: bold; letter-spacing: 3px; }
+  .logo span { color: var(--acc); }
+  header p { color: var(--mut); font-size: 14px; margin-top: 6px; }
+
+  .abas { display: flex; gap: 8px; margin-bottom: 18px; }
+  .abas button { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--mut); font-size: 15px; font-weight: bold; cursor: pointer; }
+  .abas button.ativa { background: var(--pri); color: #fff; border-color: var(--acc); }
+
+  .secao { display: none; }
+  .secao.ativa { display: block; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin-bottom: 16px; }
+  h2 { font-size: 17px; margin-bottom: 14px; }
+
+  .grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  label { display: block; font-size: 12px; color: var(--mut); margin-bottom: 5px; }
+  input, select { width: 100%; padding: 11px; background: var(--card2); border: 1px solid var(--line); border-radius: 10px; color: #fff; font-size: 14px; }
+  input:focus, select:focus { outline: none; border-color: var(--acc); }
+
+  .botoes { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  button.acao { padding: 11px 18px; border: 0; border-radius: 10px; background: var(--pri); color: #fff; font-weight: bold; font-size: 14px; cursor: pointer; }
+  button.acao.claro { background: var(--card2); border: 1px solid var(--line); color: var(--acc); }
+  button.acao.perigo { background: transparent; border: 1px solid var(--bad); color: var(--bad); }
+  button.mini { padding: 7px 12px; font-size: 13px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; color: var(--mut); font-size: 12px; font-weight: normal; padding: 8px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  td.fim { text-align: right; white-space: nowrap; }
+  .vazio { color: var(--mut); text-align: center; padding: 18px; }
+
+  #aviso { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); padding: 12px 20px; border-radius: 12px; font-weight: bold; font-size: 14px; display: none; z-index: 10; max-width: 90%; }
+  #aviso.ok { background: var(--ok); color: #002a1a; }
+  #aviso.erro { background: var(--bad); color: #2a0000; }
+</style>
+</head>
+<body>
+<div id="aviso"></div>
+
+<div class="pagina">
+  <header>
+    <div class="logo">AUTO<span>SPEC</span></div>
+    <p>Rodas e pneus compatíveis com o veículo</p>
+  </header>
+
+  <div class="abas">
+    <button id="abaVeiculos" class="ativa" onclick="mostrar('veiculos')">Veículos</button>
+    <button id="abaCompat" onclick="mostrar('compat')">Compatibilidades</button>
+  </div>
+
+  <!-- VEICULOS (tabela pai) -->
+  <section id="secVeiculos" class="secao ativa">
+    <div class="card">
+      <h2 id="tituloForm">Cadastrar veículo</h2>
+      <div class="grade">
+        <div><label>Marca</label><input id="marca" placeholder="Ex.: Toyota"></div>
+        <div><label>Modelo</label><input id="modelo" placeholder="Ex.: Corolla"></div>
+        <div><label>Versão</label><input id="versao" placeholder="Ex.: XEi 2.0"></div>
+        <div><label>Ano de fabricação</label><input id="ano" placeholder="Ex.: 2021"></div>
+        <div><label>Furação</label><input id="furacao" placeholder="Ex.: 5x114.3"></div>
+      </div>
+      <div class="botoes">
+        <button id="btnSalvar" class="acao" onclick="salvarVeiculo()">Cadastrar veículo</button>
+        <button id="btnCancelar" class="acao claro" style="display:none" onclick="limparFormulario()">Cancelar edição</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Veículos cadastrados</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Marca</th><th>Modelo</th><th>Versão</th><th>Ano</th><th>Furação</th><th></th></tr></thead>
+        <tbody id="listaVeiculos"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- COMPATIBILIDADES (tabela filha) -->
+  <section id="secCompat" class="secao">
+    <div class="card">
+      <h2>Escolha o veículo</h2>
+      <select id="selVeiculo" onchange="carregarCompatibilidades()"></select>
+    </div>
+
+    <div class="card">
+      <h2>Vincular um produto compatível</h2>
+      <div class="grade">
+        <div style="grid-column: span 2"><label>Produto</label><select id="selProduto"></select></div>
+      </div>
+      <div class="botoes">
+        <button class="acao" onclick="vincularProduto()">Vincular ao veículo</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Produtos compatíveis com o veículo</h2>
+      <table>
+        <thead><tr><th>ID</th><th>Produto</th><th></th></tr></thead>
+        <tbody id="listaCompat"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<script>
+  let veiculos = [];
+  let produtos = [];
+  let editandoId = null;
+
+  const $ = id => document.getElementById(id);
+
+  function esc(texto) {
+    const d = document.createElement('div');
+    d.textContent = texto;
+    return d.innerHTML;
+  }
+
+  function aviso(texto, ok) {
+    const el = $('aviso');
+    el.textContent = texto;
+    el.className = ok ? 'ok' : 'erro';
+    el.style.display = 'block';
+    clearTimeout(aviso.tempo);
+    aviso.tempo = setTimeout(() => el.style.display = 'none', 3500);
+  }
+
+  // Faz o pedido ao servidor Java e devolve o JSON da resposta.
+  async function api(metodo, url, corpo) {
+    const opcoes = { method: metodo, headers: {} };
+    if (corpo) {
+      opcoes.headers['Content-Type'] = 'application/json';
+      opcoes.body = JSON.stringify(corpo);
+    }
+    const resposta = await fetch(url, opcoes);
+    return resposta.json();
+  }
+
+  // Listas: se o servidor devolver erro, mostra o aviso e usa lista vazia.
+  async function lista(url) {
+    try {
+      const dados = await api('GET', url);
+      if (Array.isArray(dados)) return dados;
+      aviso(dados.mensagem, false);
+    } catch (e) {
+      aviso('Nao foi possivel falar com o servidor.', false);
+    }
+    return [];
+  }
+
+  function mostrar(aba) {
+    $('secVeiculos').classList.toggle('ativa', aba === 'veiculos');
+    $('secCompat').classList.toggle('ativa', aba === 'compat');
+    $('abaVeiculos').classList.toggle('ativa', aba === 'veiculos');
+    $('abaCompat').classList.toggle('ativa', aba === 'compat');
+    if (aba === 'compat') carregarCompatibilidades();
+  }
+
+  // ---------- Veiculos ----------
+  async function carregarVeiculos() {
+    veiculos = await lista('/api/veiculos');
+    const corpo = $('listaVeiculos');
+    if (veiculos.length === 0) {
+      corpo.innerHTML = '<tr><td class="vazio" colspan="7">Nenhum veículo cadastrado.</td></tr>';
+    } else {
+      corpo.innerHTML = veiculos.map(v => `
+        <tr>
+          <td>${v.id}</td><td>${esc(v.marca)}</td><td>${esc(v.modelo)}</td><td>${esc(v.versao)}</td>
+          <td>${v.ano}</td><td>${esc(v.furacao)}</td>
+          <td class="fim">
+            <button class="acao claro mini" onclick="editarVeiculo(${v.id})">Editar</button>
+            <button class="acao perigo mini" onclick="excluirVeiculo(${v.id})">Excluir</button>
+          </td>
+        </tr>`).join('');
+    }
+    $('selVeiculo').innerHTML = veiculos.map(v =>
+      `<option value="${v.id}">${esc(v.marca + ' ' + v.modelo + ' ' + v.versao + ' (' + v.ano + ')')}</option>`).join('');
+  }
+
+  async function salvarVeiculo() {
+    const dados = {
+      marca: $('marca').value, modelo: $('modelo').value, versao: $('versao').value,
+      ano: $('ano').value, furacao: $('furacao').value
+    };
+    const res = editandoId
+      ? await api('PUT', '/api/veiculos/' + editandoId, dados)
+      : await api('POST', '/api/veiculos', dados);
+    aviso(res.mensagem, res.sucesso);
+    if (res.sucesso) {
+      limparFormulario();
+      carregarVeiculos();
+    }
+  }
+
+  function editarVeiculo(id) {
+    const v = veiculos.find(x => x.id === id);
+    $('marca').value = v.marca; $('modelo').value = v.modelo; $('versao').value = v.versao;
+    $('ano').value = v.ano; $('furacao').value = v.furacao;
+    editandoId = id;
+    $('tituloForm').textContent = 'Editar veículo ' + id;
+    $('btnSalvar').textContent = 'Salvar alterações';
+    $('btnCancelar').style.display = 'inline-block';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function limparFormulario() {
+    ['marca', 'modelo', 'versao', 'ano', 'furacao'].forEach(c => $(c).value = '');
+    editandoId = null;
+    $('tituloForm').textContent = 'Cadastrar veículo';
+    $('btnSalvar').textContent = 'Cadastrar veículo';
+    $('btnCancelar').style.display = 'none';
+  }
+
+  async function excluirVeiculo(id) {
+    if (!confirm('Excluir o veículo ' + id + '?')) return;
+    const res = await api('DELETE', '/api/veiculos/' + id);
+    aviso(res.mensagem, res.sucesso);
+    if (res.sucesso) carregarVeiculos();
+  }
+
+  // ---------- Compatibilidades ----------
+  function opcoesProdutos(selecionado) {
+    return produtos.map(p => {
+      const texto = p.tipo + ' ' + p.marca + ' ' + p.modelo + ' - ' + p.medida + ' - R$ ' + p.preco.toFixed(2);
+      return `<option value="${p.id}" ${p.id === selecionado ? 'selected' : ''}>${esc(texto)}</option>`;
+    }).join('');
+  }
+
+  async function carregarCompatibilidades() {
+    const idVeiculo = $('selVeiculo').value;
+    $('selProduto').innerHTML = opcoesProdutos(-1);
+    const corpo = $('listaCompat');
+    if (!idVeiculo) {
+      corpo.innerHTML = '<tr><td class="vazio" colspan="3">Cadastre um veículo primeiro.</td></tr>';
+      return;
+    }
+    const itens = await lista('/api/compatibilidades?veiculo=' + idVeiculo);
+    if (itens.length === 0) {
+      corpo.innerHTML = '<tr><td class="vazio" colspan="3">Esse veículo ainda não tem nenhum produto compatível cadastrado.</td></tr>';
+      return;
+    }
+    corpo.innerHTML = itens.map(c => `
+      <tr>
+        <td>${c.id}</td>
+        <td>
+          <select id="troca${c.id}">${opcoesProdutos(c.idProduto)}</select>
+        </td>
+        <td class="fim">
+          <button class="acao claro mini" onclick="trocarProduto(${c.id})">Trocar produto</button>
+          <button class="acao perigo mini" onclick="excluirCompat(${c.id})">Excluir</button>
+        </td>
+      </tr>`).join('');
+  }
+
+  async function vincularProduto() {
+    const idVeiculo = $('selVeiculo').value;
+    const idProduto = $('selProduto').value;
+    const res = await api('POST', '/api/compatibilidades', { idVeiculo: Number(idVeiculo), idProduto: Number(idProduto) });
+    aviso(res.mensagem, res.sucesso);
+    if (res.sucesso) carregarCompatibilidades();
+  }
+
+  async function trocarProduto(id) {
+    const idProduto = $('troca' + id).value;
+    const res = await api('PUT', '/api/compatibilidades/' + id, { idProduto: Number(idProduto) });
+    aviso(res.mensagem, res.sucesso);
+    if (res.sucesso) carregarCompatibilidades();
+  }
+
+  async function excluirCompat(id) {
+    if (!confirm('Excluir esta compatibilidade?')) return;
+    const res = await api('DELETE', '/api/compatibilidades/' + id);
+    aviso(res.mensagem, res.sucesso);
+    if (res.sucesso) carregarCompatibilidades();
+  }
+
+  // ---------- Inicio ----------
+  async function iniciar() {
+    produtos = await lista('/api/produtos');
+    await carregarVeiculos();
+  }
+  iniciar();
+</script>
+</body>
+</html>
